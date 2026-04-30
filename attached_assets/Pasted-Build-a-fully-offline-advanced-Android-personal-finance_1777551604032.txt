@@ -1,0 +1,66 @@
+Build a fully offline, advanced Android personal finance app using Kotlin with MVVM architecture and Room database.
+
+The app must be fast, minimal, and optimized for one-hand use with a modern Material You UI design.
+
+PHASE 1: CORE SYSTEM
+- Setup Android project with MVVM architecture
+- Implement Room database for offline storage
+- Create entities for:
+  - Expenses
+  - Income (Salary & other sources)
+  - Loans (given and taken)
+  - Categories
+- Build repository + ViewModel structure
+
+PHASE 2: BASIC FEATURES
+- Quick add expense screen (amount, category, note)
+- Transaction list screen (recent activity)
+- Dashboard screen with:
+  - Total expense
+  - Total income
+  - Category-wise breakdown
+
+PHASE 3: CALCULATOR MODULE
+- Build in-app calculator screen
+- Include:
+  - Basic calculator (add, subtract, multiply, divide)
+  - EMI calculator for loans
+  - Savings goal calculator
+  - Salary breakdown calculator
+- Add floating mini calculator option
+
+PHASE 4: LOAN & SALARY SYSTEM
+- Salary tracking (monthly recurring income)
+- Loan tracking system:
+  - Loan given / taken
+  - EMI schedule
+  - Remaining balance
+  - Interest calculation
+- Payment history tracking
+
+PHASE 5: UI/UX SYSTEM
+- Implement Material You design
+- Add theme system:
+  - Light mode
+  - Dark mode
+  - AMOLED black mode
+  - Custom accent color picker
+- Bottom navigation:
+  Dashboard, Add, Calculator, Loans, Settings
+- Add smooth animations and gesture support
+
+PHASE 6: SMART FEATURES
+- Auto category detection from text input
+- Recurring transactions (salary, rent, EMI)
+- Budget system with alerts
+- Spending insights and trends
+- Monthly financial report generator (PDF export)
+
+PHASE 7: SECURITY & OFFLINE MODE
+- Fully offline-first app
+- Local encrypted database (SQLCipher optional)
+- App lock (PIN / fingerprint)
+- Auto backup and restore (local storage only)
+
+FINAL GOAL:
+Create a production-level offline personal finance Android app that is fast, minimal, intelligent, and helps users fully manage expenses, income, salary, loans, and budgeting in one place.
