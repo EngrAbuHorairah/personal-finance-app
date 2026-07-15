@@ -67,6 +67,8 @@ function ThemedRoot() {
         <Stack.Screen name="loan/new" options={{ title: "New loan" }} />
         <Stack.Screen name="budgets" options={{ title: "Budgets" }} />
         <Stack.Screen name="insights" options={{ title: "Insights" }} />
+        <Stack.Screen name="salary" options={{ title: "Salary Profile" }} />
+        <Stack.Screen name="bills" options={{ title: "Bills & Subscriptions" }} />
       </Stack>
       <AppLockGate />
     </View>

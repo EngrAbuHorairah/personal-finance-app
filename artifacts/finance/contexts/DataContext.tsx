@@ -14,10 +14,12 @@ import { addMonths } from "@/lib/format";
 import { readJson, StorageKeys, writeJson } from "@/lib/storage";
 import type {
   BackupBundle,
+  Bill,
   Budget,
   Category,
   Loan,
   LoanPayment,
+  SalaryProfile,
   Transaction,
 } from "@/lib/types";
 
@@ -27,6 +29,8 @@ interface DataContextValue {
   categories: Category[];
   loans: Loan[];
   budgets: Budget[];
+  salary: SalaryProfile | null;
+  bills: Bill[];
 
   addTransaction: (t: Omit<Transaction, "id">) => Transaction;
   updateTransaction: (id: string, patch: Partial<Transaction>) => void;
@@ -44,6 +48,13 @@ interface DataContextValue {
 
   addCategory: (c: Omit<Category, "id">) => Category;
 
+  setSalary: (s: SalaryProfile | null) => void;
+
+  addBill: (b: Omit<Bill, "id">) => Bill;
+  updateBill: (id: string, patch: Partial<Bill>) => void;
+  deleteBill: (id: string) => void;
+  markBillPaid: (id: string) => void;
+
   importBundle: (b: BackupBundle) => void;
   exportBundle: () => BackupBundle;
   resetAll: () => void;
@@ -57,6 +68,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [categories, setCategories] = useState<Category[]>(DEFAULT_CATEGORIES);
   const [loans, setLoans] = useState<Loan[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [salary, setSalaryState] = useState<SalaryProfile | null>(null);
+  const [bills, setBillsState] = useState<Bill[]>([]);
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
@@ -66,12 +79,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
       readJson<Category[]>(StorageKeys.categories, DEFAULT_CATEGORIES),
       readJson<Loan[]>(StorageKeys.loans, []),
       readJson<Budget[]>(StorageKeys.budgets, []),
-    ]).then(([txs, cats, lns, bgs]) => {
+      readJson<SalaryProfile | null>(StorageKeys.salary, null),
+      readJson<Bill[]>(StorageKeys.bills, []),
+    ]).then(([txs, cats, lns, bgs, sal, bls]) => {
       if (!mounted) return;
       setTransactions(txs);
       setCategories(cats.length > 0 ? cats : DEFAULT_CATEGORIES);
       setLoans(lns);
       setBudgets(bgs);
+      setSalaryState(sal);
+      setBillsState(bls);
       setIsReady(true);
     });
     return () => {
@@ -97,6 +114,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const persistCats = useCallback((next: Category[]) => {
     setCategories(next);
     writeJson(StorageKeys.categories, next).catch(() => {});
+  }, []);
+
+  const persistBills = useCallback((next: Bill[]) => {
+    setBillsState(next);
+    writeJson(StorageKeys.bills, next).catch(() => {});
   }, []);
 
   const addTransaction = useCallback(
@@ -211,38 +233,88 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [categories, persistCats],
   );
 
+  const setSalary = useCallback(
+    (s: SalaryProfile | null) => {
+      setSalaryState(s);
+      writeJson(StorageKeys.salary, s).catch(() => {});
+    },
+    [],
+  );
+
+  const addBill = useCallback(
+    (b: Omit<Bill, "id">) => {
+      const bill: Bill = { ...b, id: id() };
+      persistBills([bill, ...bills]);
+      return bill;
+    },
+    [bills, persistBills],
+  );
+
+  const updateBill = useCallback(
+    (billId: string, patch: Partial<Bill>) => {
+      persistBills(bills.map((b) => (b.id === billId ? { ...b, ...patch } : b)));
+    },
+    [bills, persistBills],
+  );
+
+  const deleteBill = useCallback(
+    (billId: string) => {
+      persistBills(bills.filter((b) => b.id !== billId));
+    },
+    [bills, persistBills],
+  );
+
+  const markBillPaid = useCallback(
+    (billId: string) => {
+      persistBills(
+        bills.map((b) =>
+          b.id === billId
+            ? { ...b, lastPaidDate: new Date().toISOString() }
+            : b,
+        ),
+      );
+    },
+    [bills, persistBills],
+  );
+
   const importBundle = useCallback(
     (b: BackupBundle) => {
       persistTx(b.transactions);
       persistCats(b.categories.length > 0 ? b.categories : DEFAULT_CATEGORIES);
       persistLoans(b.loans);
       persistBudgets(b.budgets);
+      if (b.salary !== undefined) setSalary(b.salary);
+      if (b.bills) persistBills(b.bills);
     },
-    [persistBudgets, persistCats, persistLoans, persistTx],
+    [persistBudgets, persistCats, persistLoans, persistTx, setSalary, persistBills],
   );
 
   const exportBundle = useCallback((): BackupBundle => {
     return {
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       transactions,
       categories,
       loans,
       budgets,
+      salary,
+      bills,
       settings: {
         themeMode: "system",
         accentColor: "#10b981",
         currencySymbol: "₹",
       },
     };
-  }, [budgets, categories, loans, transactions]);
+  }, [budgets, categories, loans, transactions, salary, bills]);
 
   const resetAll = useCallback(() => {
     persistTx([]);
     persistCats(DEFAULT_CATEGORIES);
     persistLoans([]);
     persistBudgets([]);
-  }, [persistBudgets, persistCats, persistLoans, persistTx]);
+    setSalary(null);
+    persistBills([]);
+  }, [persistBudgets, persistCats, persistLoans, persistTx, setSalary, persistBills]);
 
   const processRecurring = useCallback((): number => {
     const now = new Date();
@@ -289,6 +361,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       categories,
       loans,
       budgets,
+      salary,
+      bills,
       addTransaction,
       updateTransaction,
       deleteTransaction,
@@ -301,6 +375,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
       removeBudget,
       getBudget,
       addCategory,
+      setSalary,
+      addBill,
+      updateBill,
+      deleteBill,
+      markBillPaid,
       importBundle,
       exportBundle,
       resetAll,
@@ -328,6 +407,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
       transactions,
       updateLoan,
       updateTransaction,
+      salary,
+      bills,
+      setSalary,
+      addBill,
+      updateBill,
+      deleteBill,
+      markBillPaid,
     ],
   );
 

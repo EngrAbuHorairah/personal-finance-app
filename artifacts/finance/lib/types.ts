@@ -60,12 +60,38 @@ export interface AppSettings {
   lastBackupAt: string | null;
 }
 
+export interface SalaryProfile {
+  grossSalary: number;
+  pf: number;
+  tds: number;
+  esi: number;
+  otherDeductions: number;
+  paydayDate: number;
+  notes: string;
+}
+
+export type BillFrequency = "weekly" | "monthly" | "quarterly" | "yearly";
+
+export interface Bill {
+  id: string;
+  name: string;
+  amount: number;
+  dueDay: number;
+  frequency: BillFrequency;
+  categoryId: string;
+  isActive: boolean;
+  lastPaidDate: string | null;
+  notes: string;
+}
+
 export interface BackupBundle {
-  version: 1;
+  version: 2;
   exportedAt: string;
   transactions: Transaction[];
   categories: Category[];
   loans: Loan[];
   budgets: Budget[];
+  salary: SalaryProfile | null;
+  bills: Bill[];
   settings: Pick<AppSettings, "themeMode" | "accentColor" | "currencySymbol">;
 }

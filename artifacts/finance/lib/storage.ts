@@ -8,6 +8,8 @@ export const StorageKeys = {
   loans: PREFIX + "loans",
   budgets: PREFIX + "budgets",
   settings: PREFIX + "settings",
+  salary: PREFIX + "salary",
+  bills: PREFIX + "bills",
   lastForegroundAt: PREFIX + "lastForegroundAt",
 } as const;
 

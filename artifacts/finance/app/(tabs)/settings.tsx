@@ -263,6 +263,18 @@ export default function SettingsScreen() {
             </View>
           </Row>
           <NavRow
+            icon="briefcase"
+            label="Salary profile"
+            description="Gross, deductions, take-home & payday"
+            onPress={() => router.push("/salary")}
+          />
+          <NavRow
+            icon="repeat"
+            label="Bills & subscriptions"
+            description="Track rent, utilities, subscriptions"
+            onPress={() => router.push("/bills")}
+          />
+          <NavRow
             icon="target"
             label="Budgets"
             description="Set monthly limits per category"

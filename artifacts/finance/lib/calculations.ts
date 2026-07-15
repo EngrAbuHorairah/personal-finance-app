@@ -111,6 +111,37 @@ export function calculateSalaryBreakdown(
   }));
 }
 
+// SIP (Systematic Investment Plan) calculator
+export interface SipResult {
+  maturityAmount: number;
+  totalInvested: number;
+  totalReturns: number;
+}
+
+export function calculateSIP(
+  monthlyAmount: number,
+  annualReturn: number,
+  years: number,
+): SipResult {
+  const months = years * 12;
+  if (monthlyAmount <= 0 || months <= 0) {
+    return { maturityAmount: 0, totalInvested: 0, totalReturns: 0 };
+  }
+  const r = annualReturn / 12 / 100;
+  let maturity: number;
+  if (r === 0) {
+    maturity = monthlyAmount * months;
+  } else {
+    maturity = monthlyAmount * ((Math.pow(1 + r, months) - 1) / r) * (1 + r);
+  }
+  const totalInvested = monthlyAmount * months;
+  return {
+    maturityAmount: round(maturity),
+    totalInvested: round(totalInvested),
+    totalReturns: round(maturity - totalInvested),
+  };
+}
+
 // Loan payments helpers
 export function loanRemainingBalance(
   principal: number,

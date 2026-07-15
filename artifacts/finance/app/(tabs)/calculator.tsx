@@ -21,11 +21,12 @@ import {
   calculateEMI,
   calculateSalaryBreakdown,
   calculateSavingsGoal,
+  calculateSIP,
   evaluateExpression,
 } from "@/lib/calculations";
 import { formatAmount, formatAmountCompact } from "@/lib/format";
 
-type Mode = "basic" | "emi" | "savings" | "salary";
+type Mode = "basic" | "emi" | "savings" | "salary" | "sip";
 
 export default function CalculatorScreen() {
   const colors = useColors();
@@ -51,6 +52,7 @@ export default function CalculatorScreen() {
             { label: "Basic", value: "basic" },
             { label: "EMI", value: "emi" },
             { label: "Savings", value: "savings" },
+            { label: "SIP", value: "sip" },
             { label: "Salary", value: "salary" },
           ]}
           value={mode}
@@ -60,6 +62,7 @@ export default function CalculatorScreen() {
       {mode === "basic" ? <BasicCalculator /> : null}
       {mode === "emi" ? <EmiCalculator /> : null}
       {mode === "savings" ? <SavingsCalculator /> : null}
+      {mode === "sip" ? <SipCalculator /> : null}
       {mode === "salary" ? <SalaryCalculator /> : null}
     </View>
   );
@@ -660,6 +663,133 @@ function SalaryCalculator() {
   );
 }
 
+function SipCalculator() {
+  const colors = useColors();
+  const { settings } = useSettings();
+  const [monthly, setMonthly] = useState("5000");
+  const [rate, setRate] = useState("12");
+  const [years, setYears] = useState("10");
+
+  const result = useMemo(
+    () =>
+      calculateSIP(
+        parseFloat(monthly) || 0,
+        parseFloat(rate) || 0,
+        parseFloat(years) || 0,
+      ),
+    [monthly, rate, years],
+  );
+
+  const wealthGained = result.maturityAmount > 0
+    ? Math.round((result.totalReturns / result.totalInvested) * 100)
+    : 0;
+
+  return (
+    <KeyboardAwareScrollView
+      contentContainerStyle={{ padding: 20, paddingBottom: 120, gap: 16 }}
+      bottomOffset={20}
+      keyboardShouldPersistTaps="handled"
+    >
+      <CalcInput
+        label="Monthly investment"
+        value={monthly}
+        onChange={setMonthly}
+        prefix={settings.currencySymbol}
+      />
+      <CalcInput
+        label="Expected annual return"
+        value={rate}
+        onChange={setRate}
+        suffix="%"
+      />
+      <CalcInput
+        label="Investment period"
+        value={years}
+        onChange={setYears}
+        suffix="yrs"
+      />
+
+      <View
+        style={[
+          styles.resultCard,
+          { backgroundColor: colors.primary + "1a", borderRadius: colors.radius },
+        ]}
+      >
+        <Text style={[styles.resultLabel, { color: colors.primary }]}>
+          Maturity amount
+        </Text>
+        <Text style={[styles.resultValue, { color: colors.foreground }]}>
+          {formatAmountCompact(result.maturityAmount, settings.currencySymbol)}
+        </Text>
+        <View style={styles.resultRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.smallLabel, { color: colors.mutedForeground }]}>
+              You invest
+            </Text>
+            <Text style={[styles.smallValue, { color: colors.foreground }]}>
+              {formatAmountCompact(result.totalInvested, settings.currencySymbol)}
+            </Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.smallLabel, { color: colors.mutedForeground }]}>
+              Returns
+            </Text>
+            <Text style={[styles.smallValue, { color: colors.success }]}>
+              +{formatAmountCompact(result.totalReturns, settings.currencySymbol)}
+            </Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.smallLabel, { color: colors.mutedForeground }]}>
+              Wealth gain
+            </Text>
+            <Text style={[styles.smallValue, { color: colors.success }]}>
+              {wealthGained}%
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {result.maturityAmount > 0 ? (
+        <View
+          style={[
+            styles.barCard,
+            { backgroundColor: colors.card, borderRadius: colors.radius },
+          ]}
+        >
+          <View style={styles.stackedBar}>
+            <View
+              style={{
+                flex: result.totalInvested,
+                backgroundColor: colors.primary,
+              }}
+            />
+            <View
+              style={{
+                flex: result.totalReturns || 0.001,
+                backgroundColor: colors.success,
+              }}
+            />
+          </View>
+          <View style={[styles.sipLegend]}>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: colors.primary }]} />
+              <Text style={[styles.legendText, { color: colors.mutedForeground }]}>Invested</Text>
+            </View>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: colors.success }]} />
+              <Text style={[styles.legendText, { color: colors.mutedForeground }]}>Returns</Text>
+            </View>
+          </View>
+        </View>
+      ) : null}
+
+      <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+        Tip: Start early — even small monthly SIPs grow significantly over 10+ years due to compounding.
+      </Text>
+    </KeyboardAwareScrollView>
+  );
+}
+
 function CalcInput({
   label,
   value,
@@ -928,5 +1058,25 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     textAlign: "center",
     paddingHorizontal: 12,
+  },
+  sipLegend: {
+    flexDirection: "row",
+    gap: 20,
+    marginTop: 10,
+    paddingHorizontal: 4,
+  },
+  legendItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  legendDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  legendText: {
+    fontSize: 12,
+    fontFamily: "Inter_500Medium",
   },
 });
